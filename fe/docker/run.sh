@@ -173,7 +173,7 @@ do
     read -ra strarr <<< "${ARRAY[$j]}"
     echo -e "${RED}ERROR: Configuration file ${strarr[1]} was not modified. SiteRM Will fail to start.${NC}"
     echo "Please modify file and set correct values"
-    echo "For more details, documentation is available here: https://sdn-sense.github.io/"
+    echo "For more details, documentation is available here: https://sdn-sense.dev/"
     ERROR=true
   fi
 done
@@ -343,5 +343,5 @@ docker run \
 
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-"
 echo "SiteRM FE should be started. Use 'docker ps' to check. Use 'docker logs -f ${DOCKERNAME}' to follow FE logs."
-echo "For more details, documentation is available here: https://sdn-sense.github.io/"
+echo "For more details, documentation is available here: https://sdn-sense.dev/"
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="

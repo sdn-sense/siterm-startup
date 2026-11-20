@@ -1,5 +1,5 @@
 # List all network devices and login details.
-# For supported devices and devices look here: https://github.com/sdn-sense/sdn-sense.github.io/blob/master/NetControlAnsible.md
+# For supported devices and configuration, see https://sdn-sense.dev/customization/enable-switch-control/
 # It must follow the following format:
 inventory:
   <DEVICE_NAME>:

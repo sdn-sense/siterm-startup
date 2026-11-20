@@ -1,1 +1,1 @@
-See https://sdn-sense.github.io/KubernetesInstallation.html
+See https://sdn-sense.dev/install-quick-start/
