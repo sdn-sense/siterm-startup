@@ -15,15 +15,17 @@ RUN mkdir -p /var/log/siterm-agent/Agent && \
     mkdir -p /usr/src/ && mkdir -p /etc/cron.d/ && \
     mkdir -p /etc/cron-scripts/
 
-RUN yum -y install epel-release && yum clean all
+RUN yum -y install epel-release && yum -y upgrade && yum clean all
 
-RUN yum -y install git autoconf automake sudo libcurl-devel libffi-devel python3-lxml openssl-devel curl libuuid-devel lm_sensors ipset make nc python3 zlib-devel python3-devel \
-                   wget jq iproute cronie python3-pip diffutils procps-ng mariadb-devel libxml2-devel libxslt-devel lldpd gawk iputils iproute iproute-tc automake autoconf gcc \
+RUN yum -y install git autoconf automake sudo libcurl-devel libffi-devel openssl-devel curl libuuid-devel lm_sensors ipset make nc python3.13 python3.13-devel python3.13-pip zlib-devel \
+                   wget jq iproute cronie diffutils procps-ng mariadb-devel libxml2-devel libxslt-devel lldpd gawk iputils iproute iproute-tc automake autoconf gcc \
                    nftables iptables make pkgconfig traceroute fetch-crl && \
                    yum clean all
 
+# dnf needs the distro /usr/bin/python3; SiteRM uses 3.13 via /usr/local/bin, which is first in PATH.
 # Install supervisord and superlance to run service, monitor mem usage
-RUN pip3 install --no-cache-dir --upgrade setuptools pip && \
+RUN ln -sf /usr/bin/python3.13 /usr/local/bin/python3 && \
+    python3.13 -m pip install --no-cache-dir --upgrade setuptools pip && \
     pip3 install --no-cache-dir supervisor superlance
 
 # Configure Supervisord
@@ -34,7 +36,7 @@ COPY build_files/usr/local/sbin/cron.sh /usr/local/sbin/cron.sh
 RUN chmod +x /usr/local/sbin/cron.sh
 
 # Install CA Certs
-RUN rpm -i https://repo.opensciencegrid.org/osg/25-main/el10/release/x86_64/Packages/o/osg-ca-certs-1.138-1.osg25.el10.noarch.rpm
+RUN rpm -i https://repo.opensciencegrid.org/osg/25-main/el10/release/x86_64/Packages/o/osg-ca-certs-1.149-1.osg25.el10.noarch.rpm
 # Install InCommon Server CA 2
 COPY build_files/etc/grid-security/certificates/InCommonRSAServerCA2.pem /etc/grid-security/certificates/InCommonRSAServerCA2.pem
 RUN chmod 644 "/etc/grid-security/certificates/InCommonRSAServerCA2.pem" && \

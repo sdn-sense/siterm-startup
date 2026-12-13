@@ -1,4 +1,16 @@
 ARG RELEASE=latest
+
+# Ethr's last release (v1.0.0, 2020) is built with Go 1.13; build a pinned master commit
+# with current Go and dependencies instead.
+FROM golang:1.27 AS ethr-build
+ARG ETHR_REF=86e07049d11357f69da89317d55f11bed62e0007
+RUN git init -q /src/ethr && \
+    git -C /src/ethr fetch -q --depth 1 https://github.com/microsoft/ethr "$ETHR_REF" && \
+    git -C /src/ethr checkout -q FETCH_HEAD
+WORKDIR /src/ethr
+RUN go get -u ./... && go mod tidy && \
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/ethr .
+
 FROM sdnsense/sitermdebugbase:$RELEASE
 
 # Configuration which repo to use for build
@@ -6,20 +18,16 @@ ARG GITREPO=siterm
 ARG GITORG=sdn-sense
 ARG GITBR=master
 
-RUN yum -y install traceroute tcpdump wireshark iperf3 java wget unzip && yum clean all
+RUN yum -y install traceroute tcpdump wireshark iperf3 java wget && yum clean all
 # Install FDT
 RUN wget -nv https://github.com/fast-data-transfer/fdt/releases/download/0.27.0/fdt.jar -O /opt/fdt.jar
 # Install Ethr
-RUN wget -nv https://github.com/microsoft/ethr/releases/latest/download/ethr_linux.zip -O /opt/ethr_linux.zip && \
-    unzip /opt/ethr_linux.zip -d /opt/ && rm -f /opt/ethr_linux.zip && chmod +x /opt/ethr
+COPY --from=ethr-build /out/ethr /opt/ethr
 
 WORKDIR /opt/siterm/sitermcode
 RUN git clone -b $GITBR https://github.com/$GITORG/$GITREPO
 WORKDIR /opt/siterm/sitermcode/siterm/
-# The base image's distro python3-dateutil has no pip RECORD file, so pip cannot upgrade it in place;
-# install a pip-managed copy into /usr/local first (it shadows the distro one) so the upgrade below can manage it.
-RUN pip3 install --no-cache-dir --ignore-installed python-dateutil && \
-    pip3 install --no-cache-dir -r requirements-agent.txt --upgrade || exit $?
+RUN pip3 install --no-cache-dir -r requirements-agent.txt --upgrade || exit $?
 RUN ./pre-install.sh "$RELEASE" && mv setup-agent.py setup.py && pip3 install --no-cache-dir . -v || exit $?
 # Install all data files needed for Agent, e.g. crons
 RUN cp packaging/general/siterm-crons /etc/cron.d/ && \

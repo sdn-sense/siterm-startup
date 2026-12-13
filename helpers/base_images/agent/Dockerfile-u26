@@ -1,0 +1,62 @@
+FROM ubuntu:26.04
+ARG ARCH
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN mkdir -p /var/log/siterm-agent/Agent && \
+    mkdir -p /var/log/siterm-agent/Debugger/ && \
+    mkdir -p /var/log/siterm-agent/Ruler/ && \
+    mkdir -p /var/log/siterm-agent/QOS/ && \
+    mkdir -p /var/log/siterm-agent/contentdb/ && \
+    mkdir -p /opt/siterm/config && \
+    mkdir -p sitermcode && \
+    mkdir -p /var/log/supervisor && \
+    mkdir -p /etc/supervisord.d/ && \
+    mkdir -p /usr/local/sbin/ && \
+    mkdir -p /usr/src/ && \
+    mkdir -p /etc/cron.d/ && \
+    mkdir -p /etc/cron-scripts/
+
+RUN apt-get update && apt-get install -y software-properties-common ca-certificates && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Add deadsnakes PPA for Python 3.13. software-properties-common is only needed for that; removing it
+# also drops distro Python packages that deadsnakes Python would see in /usr/lib/python3/dist-packages.
+RUN add-apt-repository -y ppa:deadsnakes/ppa && apt-get purge -y --auto-remove software-properties-common && \
+    apt-get update && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+RUN apt-get update && apt-get upgrade -y && apt-get install -y \
+    git autoconf automake sudo libcurl4-openssl-dev libffi-dev \
+    libssl-dev curl uuid-dev lm-sensors ipset make netcat-openbsd python3.13 python3.13-dev \
+    zlib1g-dev wget jq iproute2 cron diffutils procps libmariadb-dev \
+    libxml2-dev libxslt1-dev lldpd gawk iputils-ping traceroute fetch-crl gcc alien \
+    nftables iptables pkg-config kmod && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# apt tools need the distro /usr/bin/python3; SiteRM uses 3.13 via /usr/local/bin, which is first in PATH.
+RUN ln -sf /usr/bin/python3.13 /usr/local/bin/python3 && \
+    curl -sS https://bootstrap.pypa.io/get-pip.py | python3.13 && \
+    python3.13 -m pip install --no-cache-dir --upgrade pip
+
+RUN pip3 install --no-cache-dir --upgrade setuptools pip && \
+    pip3 install --no-cache-dir supervisor superlance
+
+COPY build_files/etc/supervisord.conf /etc/
+
+# Copy cron startup script
+COPY build_files/usr/local/sbin/cron.sh /usr/local/sbin/cron.sh
+RUN chmod +x /usr/local/sbin/cron.sh
+
+# Install CA Certs
+RUN wget https://repo.opensciencegrid.org/osg/25-main/el9/release/x86_64/Packages/o/osg-ca-certs-1.149-1.osg25.el9.noarch.rpm && \
+    alien -d osg-ca-certs-1.149-1.osg25.el9.noarch.rpm && \
+    dpkg -i osg-ca-certs_1.149-2_all.deb && \
+    rm -f osg-ca-certs_1.149-2_all.deb osg-ca-certs-1.149-1.osg25.el9.noarch.rpm
+
+# Install InCommon Server CA 2
+COPY build_files/etc/grid-security/certificates/InCommonRSAServerCA2.pem /etc/grid-security/certificates/InCommonRSAServerCA2.pem
+RUN chmod 644 "/etc/grid-security/certificates/InCommonRSAServerCA2.pem" && \
+    ln -s "/etc/grid-security/certificates/InCommonRSAServerCA2.pem" "/etc/grid-security/certificates/$(openssl x509 -in /etc/grid-security/certificates/InCommonRSAServerCA2.pem -noout -hash).0"
+
+# Install crons to fetch CA Certs
+COPY build_files/etc/cron.d/fetch-crl /etc/cron.d/fetch-crl
+COPY build_files/etc/cron.d/fetch-crl-reboot /etc/cron.d/fetch-crl-reboot
+
