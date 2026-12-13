@@ -81,7 +81,11 @@ run_trivy() {
 }
 
 SUMMARY="$OUTDIR/summary.txt"
-printf "%-55s %5s %5s %6s %5s %7s %7s %10s\n" IMAGE CRIT HIGH MEDIUM LOW UNKNOWN SECRETS MISCONFIG > "$SUMMARY"
+FMT="%-55s %9s %9s %9s %9s %9s %7s %9s\n"
+{
+  echo "Vulnerability columns: VULN/FIXABLE (FIXABLE = Trivy lists a fixed version)"
+  printf "$FMT" IMAGE CRIT HIGH MEDIUM LOW UNKNOWN SECRETS MISCONFIG
+} > "$SUMMARY"
 rc=0
 
 for img in "${IMAGES[@]}"; do
@@ -100,13 +104,15 @@ for img in "${IMAGES[@]}"; do
   run_trivy convert --quiet --format table --output "$OUTDIR/$name.txt" "$json"
 
   jq -r --arg img "$img" '
-    [.Results[]?.Vulnerabilities[]?.Severity] as $v
+    [.Results[]?.Vulnerabilities[]?] as $v
     | [$img]
-      + ([ "CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN" ] | map(. as $s | $v | map(select(. == $s)) | length))
+      + ([ "CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN" ]
+         | map(. as $s | [$v[] | select(.Severity == $s)] as $m
+               | "\($m | length)/\([$m[] | select((.FixedVersion // "") != "")] | length)"))
       + [ ([.Results[]?.Secrets[]?] | length),
           ([.Results[]?.Misconfigurations[]? | select(.Status == "FAIL")] | length) ]
     | @tsv' "$json" |
-    awk -F'\t' '{ printf "%-55s %5s %5s %6s %5s %7s %7s %10s\n", $1, $2, $3, $4, $5, $6, $7, $8 }' >> "$SUMMARY"
+    while IFS=$'\t' read -r -a row; do printf "$FMT" "${row[@]}"; done >> "$SUMMARY"
 
   if [ -n "$FAIL_ON" ]; then
     hits=$(jq --arg sev "$FAIL_ON" '
