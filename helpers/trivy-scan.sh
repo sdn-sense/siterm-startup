@@ -7,7 +7,8 @@ usage() {
 Usage: $0 [-t TAG] [-r REGISTRY] [-o OUTDIR] [-f SEVERITIES] [-u] [IMAGE ...]
 
 With no IMAGE arguments, pulls from REGISTRY and scans:
-  siterm-fe:TAG, siterm-agent:TAG-{el9,el10,u22,u24,u26}, siterm-debugger:TAG
+  siterm-fe:TAG, siterm-agent:TAG-{el9,el10,u22,u24,u26},
+  siterm-debugger:TAG-{el10,u24,u26}
 With IMAGE arguments, scans only those (a local Docker image is used first,
 so CI can scan a freshly built image before pushing it).
 
@@ -22,6 +23,7 @@ Environment:
   TRIVY_VERSION  aquasec/trivy container tag (default: 0.77.0)
   TRIVY_BIN      path to a local trivy binary; skips the container
   AGENT_OS       Agent variants to scan (default: "el9 el10 u22 u24 u26")
+  DEBUGGER_OS    Debugger variants to scan (default: "el10 u24 u26")
 
 Exit codes: 0 done, 1 -f threshold hit, 2 a scan failed.
 EOF
@@ -34,6 +36,7 @@ FAIL_ON=""
 SCAN_OPTS=()
 TRIVY_VERSION=${TRIVY_VERSION:-0.77.0}
 AGENT_OS=${AGENT_OS:-"el9 el10 u22 u24 u26"}
+DEBUGGER_OS=${DEBUGGER_OS:-"el10 u24 u26"}
 
 while getopts "t:r:o:f:uh" opt; do
   case $opt in
@@ -53,7 +56,7 @@ if [ $# -gt 0 ]; then
 else
   IMAGES=("$REGISTRY/siterm-fe:$TAG")
   for os in $AGENT_OS; do IMAGES+=("$REGISTRY/siterm-agent:$TAG-$os"); done
-  IMAGES+=("$REGISTRY/siterm-debugger:$TAG")
+  for os in $DEBUGGER_OS; do IMAGES+=("$REGISTRY/siterm-debugger:$TAG-$os"); done
   # Registry only: an old local copy of the same tag would hide newer builds.
   SCAN_OPTS+=(--image-src remote --platform linux/amd64)
 fi

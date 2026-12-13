@@ -21,8 +21,6 @@ fi
 
 docker login
 
-docker tag $dockerimageid sdnsense/vppfrr:$TAG-$today
-docker push sdnsense/vppfrr:$TAG-$today
 docker tag $dockerimageid sdnsense/vppfrr:$TAG
 docker push sdnsense/vppfrr:$TAG
 

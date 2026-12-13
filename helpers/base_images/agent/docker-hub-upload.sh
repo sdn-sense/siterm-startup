@@ -22,10 +22,7 @@ fi
 docker login
 
 ARCH=`arch`
-today=`date +%Y%m%d`
 if [ $ARCH = "x86_64" ]; then
-  docker tag $dockerimageid sdnsense/sitermagentbase:$TAG-$today
-  docker push sdnsense/sitermagentbase:$TAG-$today
   docker tag $dockerimageid sdnsense/sitermagentbase:$TAG
   docker push sdnsense/sitermagentbase:$TAG
 fi
