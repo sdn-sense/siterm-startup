@@ -1,0 +1,8 @@
+# Accepted Trivy findings for the SiteRM images, passed to every scan by trivy-scan.sh.
+# Each entry needs a statement saying why it is accepted.
+misconfigurations:
+  - id: DS-0002
+    statement: >-
+      Images run as root on purpose. The Agent manages network namespaces, ipset, nftables and tc;
+      the Debugger runs tcpdump and iperf; the Frontend supervisord starts httpd and mariadb, which
+      drop to their own users.

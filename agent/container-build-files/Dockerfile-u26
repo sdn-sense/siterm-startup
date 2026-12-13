@@ -1,30 +1,58 @@
 ARG RELEASE=latest
-FROM sdnsense/sitermagentbase:$RELEASE
+
+# Build stage: compilers and -dev headers stay here. The runtime image only gets what was built,
+# so it carries no compiler and no linux-libc-dev (the source of every CRITICAL kernel CVE that
+# Trivy reports on the Ubuntu images).
+FROM sdnsense/sitermagentbase:$RELEASE AS build
 
 # Configuration which repo to use for build
 ARG GITREPO=siterm
 ARG GITORG=sdn-sense
 ARG GITBR=master
 
-# Install iprange
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc libc6-dev make autoconf automake pkg-config python3.13-dev libcurl4-openssl-dev libffi-dev \
+    libssl-dev uuid-dev zlib1g-dev libmariadb-dev libxml2-dev libxslt1-dev && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# iprange goes to / as well, because firehol's configure looks for it. /out holds what the
+# runtime image gets.
 RUN git clone https://github.com/firehol/iprange.git /usr/src/iprange.git
 WORKDIR /usr/src/iprange.git/
 RUN ./autogen.sh && ./configure --prefix=/usr CFLAGS="-O2" --disable-man && \
-    make clean && make && make install && rm -rf /usr/src/iprange.git
+    make clean && make && make install && make install DESTDIR=/out
 
-# Install firehol
 RUN git clone https://github.com/firehol/firehol.git /usr/src/firehol.git
 WORKDIR /usr/src/firehol.git
 RUN ./autogen.sh && ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-man --disable-doc && \
-    make clean && make && make install && rm -rf /usr/src/firehol.git
-
-RUN touch /etc/firehol/fireqos.conf
+    make clean && make && make install DESTDIR=/out
 
 WORKDIR /opt/siterm/sitermcode
 RUN git clone -b $GITBR https://github.com/$GITORG/$GITREPO
 WORKDIR /opt/siterm/sitermcode/siterm/
 RUN pip3 install --no-cache-dir -r requirements-agent.txt --upgrade || exit $?
 RUN ./pre-install.sh "$RELEASE" && mv setup-agent.py setup.py && pip3 install --no-cache-dir . -v || exit $?
+
+# List the runtime packages that own the libraries the built modules and binaries link to; the
+# -dev packages above pulled them in here, the runtime image installs them from this list.
+RUN { find /usr/local/lib/python3.13 -type f -name '*.so*'; find /out -type f -perm -u+x; } \
+      | xargs -r ldd 2>/dev/null | awk '$2 == "=>" && $3 ~ /^\// {print $3}' | sort -u \
+      | while read -r lib; do dpkg -S "*/${lib##*/}" 2>/dev/null; done \
+      | sed 's/: .*//; s/, /\n/g' | grep -v -- '-dev\(:.*\)\?$' | sort -u > /runtime-packages.txt
+
+FROM sdnsense/sitermagentbase:$RELEASE
+
+COPY --from=build /runtime-packages.txt /tmp/runtime-packages.txt
+RUN apt-get update && xargs -r -a /tmp/runtime-packages.txt apt-get install -y --no-install-recommends && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/runtime-packages.txt
+
+# iprange and firehol, then pip packages and scripts, then the source tree
+COPY --from=build /out/ /
+COPY --from=build /usr/local/ /usr/local/
+COPY --from=build /opt/siterm/sitermcode/ /opt/siterm/sitermcode/
+RUN touch /etc/firehol/fireqos.conf
+
+WORKDIR /opt/siterm/sitermcode/siterm/
 # Install all data files needed for Agent, e.g. crons
 RUN cp packaging/general/siterm-crons /etc/cron.d/ && \
     cp packaging/general/siterm-ca-cron.sh /etc/cron-scripts/

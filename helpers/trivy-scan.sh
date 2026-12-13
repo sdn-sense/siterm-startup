@@ -22,6 +22,7 @@ so CI can scan a freshly built image before pushing it).
 Environment:
   TRIVY_VERSION  aquasec/trivy container tag (default: 0.77.0)
   TRIVY_BIN      path to a local trivy binary; skips the container
+  TRIVY_IGNOREFILE  accepted findings (default: trivy-ignore.yaml next to this script)
   AGENT_OS       Agent variants to scan (default: "el9 el10 u22 u24 u26")
   DEBUGGER_OS    Debugger variants to scan (default: "el10 u24 u26")
 
@@ -68,6 +69,9 @@ mkdir -p "$OUTDIR"
 OUTDIR=$(cd "$OUTDIR" && pwd)
 CACHE_DIR=${TRIVY_CACHE_DIR:-$HOME/.cache/trivy}
 mkdir -p "$CACHE_DIR"
+IGNOREFILE=${TRIVY_IGNOREFILE:-$(dirname "$0")/trivy-ignore.yaml}
+[ -f "$IGNOREFILE" ] || { echo "ignore file $IGNOREFILE not found" >&2; exit 2; }
+IGNOREFILE=$(cd "$(dirname "$IGNOREFILE")" && pwd)/$(basename "$IGNOREFILE")
 
 run_trivy() {
   if [ -n "${TRIVY_BIN:-}" ]; then
@@ -77,6 +81,7 @@ run_trivy() {
   local sock=()
   [ -S /var/run/docker.sock ] && sock=(-v /var/run/docker.sock:/var/run/docker.sock)
   docker run --rm ${sock[@]+"${sock[@]}"} -v "$CACHE_DIR:/root/.cache/trivy" -v "$OUTDIR:$OUTDIR" \
+    -v "$IGNOREFILE:$IGNOREFILE:ro" \
     "aquasec/trivy:$TRIVY_VERSION" "$@"
 }
 
@@ -92,8 +97,11 @@ for img in "${IMAGES[@]}"; do
   name=$(echo "${img##*/}" | tr ':@' '__')
   json="$OUTDIR/$name.json"
   echo ">> Scanning $img"
+  # Misconfig checks only the image config (our Dockerfile). On the filesystem they flag test
+  # fixtures that pip packages ship, e.g. Kubernetes YAML in ansible_collections molecule dirs.
   if ! run_trivy image --quiet --timeout 30m ${SCAN_OPTS[@]+"${SCAN_OPTS[@]}"} \
-       --scanners vuln,secret,misconfig,license \
+       --ignorefile "$IGNOREFILE" \
+       --scanners vuln,secret,license \
        --image-config-scanners misconfig,secret \
        --format json --output "$json" "$img"; then
     echo "ERROR: scan failed for $img" >&2

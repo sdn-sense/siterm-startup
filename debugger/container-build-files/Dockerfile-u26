@@ -11,25 +11,50 @@ WORKDIR /src/ethr
 RUN go get -u ./... && go mod tidy && \
     CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/ethr .
 
-FROM sdnsense/sitermdebugbase:$RELEASE
+# Build stage: compilers and -dev headers stay here. The runtime image only gets what was built,
+# so it carries no compiler and no linux-libc-dev (the source of every CRITICAL kernel CVE that
+# Trivy reports on the Ubuntu images).
+FROM sdnsense/sitermdebugbase:$RELEASE AS build
 
 # Configuration which repo to use for build
 ARG GITREPO=siterm
 ARG GITORG=sdn-sense
 ARG GITBR=master
 
-RUN apt-get update && apt-get install -y traceroute tcpdump tshark iperf3 default-jre-headless wget && \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc libc6-dev make pkg-config python3.13-dev libcurl4-openssl-dev libffi-dev \
+    libssl-dev uuid-dev zlib1g-dev libmariadb-dev libxml2-dev libxslt1-dev && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
-# Install FDT
-RUN wget -nv https://github.com/fast-data-transfer/fdt/releases/download/0.27.0/fdt.jar -O /opt/fdt.jar
-# Install Ethr
-COPY --from=ethr-build /out/ethr /opt/ethr
 
 WORKDIR /opt/siterm/sitermcode
 RUN git clone -b $GITBR https://github.com/$GITORG/$GITREPO
 WORKDIR /opt/siterm/sitermcode/siterm/
 RUN pip3 install --no-cache-dir -r requirements-agent.txt --upgrade || exit $?
 RUN ./pre-install.sh "$RELEASE" && mv setup-agent.py setup.py && pip3 install --no-cache-dir . -v || exit $?
+
+# List the runtime packages that own the libraries the built modules link to; the -dev packages
+# above pulled them in here, the runtime image installs them from this list.
+RUN find /usr/local/lib/python3.13 -type f -name '*.so*' \
+      | xargs -r ldd 2>/dev/null | awk '$2 == "=>" && $3 ~ /^\// {print $3}' | sort -u \
+      | while read -r lib; do dpkg -S "*/${lib##*/}" 2>/dev/null; done \
+      | sed 's/: .*//; s/, /\n/g' | grep -v -- '-dev\(:.*\)\?$' | sort -u > /runtime-packages.txt
+
+FROM sdnsense/sitermdebugbase:$RELEASE
+
+COPY --from=build /runtime-packages.txt /tmp/runtime-packages.txt
+RUN apt-get update && apt-get install -y --no-install-recommends traceroute tcpdump tshark iperf3 default-jre-headless \
+      $(cat /tmp/runtime-packages.txt) && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/runtime-packages.txt
+# Install FDT
+RUN curl -fsSL -o /opt/fdt.jar https://github.com/fast-data-transfer/fdt/releases/download/0.27.0/fdt.jar
+# Install Ethr
+COPY --from=ethr-build /out/ethr /opt/ethr
+
+# pip packages and scripts, then the source tree
+COPY --from=build /usr/local/ /usr/local/
+COPY --from=build /opt/siterm/sitermcode/ /opt/siterm/sitermcode/
+
+WORKDIR /opt/siterm/sitermcode/siterm/
 # Install all data files needed for Agent, e.g. crons
 RUN cp packaging/general/siterm-crons /etc/cron.d/ && \
     cp packaging/general/siterm-ca-cron.sh /etc/cron-scripts/

@@ -18,9 +18,9 @@ ARG GITREPO=siterm
 ARG GITORG=sdn-sense
 ARG GITBR=master
 
-RUN yum -y install traceroute tcpdump wireshark iperf3 java wget && yum clean all
+RUN yum -y install traceroute tcpdump wireshark iperf3 java && yum clean all
 # Install FDT
-RUN wget -nv https://github.com/fast-data-transfer/fdt/releases/download/0.27.0/fdt.jar -O /opt/fdt.jar
+RUN curl -fsSL -o /opt/fdt.jar https://github.com/fast-data-transfer/fdt/releases/download/0.27.0/fdt.jar
 # Install Ethr
 COPY --from=ethr-build /out/ethr /opt/ethr
 
