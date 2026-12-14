@@ -13,6 +13,11 @@ ARG ARCH
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# The ubuntu:26.04 image is a rock and ships Pebble, a Go binary no package owns, so apt never
+# updates it and Trivy flags the Go stdlib it was built with. SiteRM starts with supervisord
+# and never uses Pebble.
+RUN rm -rf /usr/bin/pebble /var/lib/pebble
+
 RUN mkdir -p /var/log/siterm-agent/Agent && \
     mkdir -p /var/log/siterm-agent/Debugger/ && \
     mkdir -p /var/log/siterm-agent/Ruler/ && \

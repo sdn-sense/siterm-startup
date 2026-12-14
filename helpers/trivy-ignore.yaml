@@ -6,3 +6,23 @@ misconfigurations:
       Images run as root on purpose. The Agent manages network namespaces, ipset, nftables and tc;
       the Debugger runs tcpdump and iperf; the Frontend supervisord starts httpd and mariadb, which
       drop to their own users.
+# pip vendors only pkg_resources from setuptools 70.3.0 and lists it in pip/_vendor/bom.cdx.json,
+# which Trivy reads. pip 26.3.1 and pip main still pin it. The installed setuptools is 84.2.1.
+# Scoped to the 70.3.0 purl so a real install of that version, or a newer pin, is still reported.
+vulnerabilities:
+  - id: CVE-2025-47273
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: >-
+      The path traversal is in setuptools.package_index, which pip does not vendor.
+  - id: CVE-2026-59890
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: >-
+      The MANIFEST.in bypass is in setuptools sdist building, which pip does not vendor.
+  - id: GHSA-xmj3-9gf7-h52w
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: >-
+      The namespace_packages.txt path escape is in setuptools legacy wheel installation on
+      Windows, which pip does not vendor and the Linux images never run.
