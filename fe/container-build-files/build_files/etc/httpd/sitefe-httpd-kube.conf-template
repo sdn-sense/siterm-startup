@@ -19,10 +19,10 @@ Listen ${LISTEN_HTTPS}
   ErrorDocument 404 /api-error-404
 
   <LocationMatch "^/">
-      <Limit GET POST PUT DELETE>
+      <Limit GET POST PUT PATCH DELETE>
         Require all granted
       </Limit>
-      <LimitExcept GET POST PUT DELETE>
+      <LimitExcept GET POST PUT PATCH DELETE>
         Require all denied
       </LimitExcept>
   </LocationMatch>
