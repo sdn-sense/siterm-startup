@@ -6,6 +6,13 @@ misconfigurations:
       Images run as root on purpose. The Agent manages network namespaces, ipset, nftables and tc;
       the Debugger runs tcpdump and iperf; the Frontend supervisord starts httpd and mariadb, which
       drop to their own users.
+  - id: DS-0001
+    statement: >-
+      The tag of the base image comes from ARG RELEASE, which the build workflows always set.
+  - id: DS-0026
+    statement: >-
+      Base images are never run on their own; the Frontend, Agent and Debugger images built
+      from them set HEALTHCHECK.
 # pip vendors only pkg_resources from setuptools 70.3.0 and lists it in pip/_vendor/bom.cdx.json,
 # which Trivy reads. pip 26.3.1 and pip main still pin it. The installed setuptools is 84.2.1.
 # Scoped to the 70.3.0 purl so a real install of that version, or a newer pin, is still reported.
