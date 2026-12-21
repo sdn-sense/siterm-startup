@@ -1,0 +1,17 @@
+---
+# Super-linter defaults, plus the accepted findings shared with helpers/trivy-scan.sh.
+exit-code: 1
+exit-on-eol: 2
+ignorefile: helpers/trivy-ignore.yaml
+scan:
+  disable-telemetry: true
+  scanners:
+    - vuln
+    - misconfig
+    - secret
+  # The VPP/FRR router builds are experiments, not SiteRM images, and node-exporter
+  # needs the host network, PID and IPC namespaces to report host metrics.
+  skip-dirs:
+    - helpers/base_images/router
+  skip-files:
+    - node-exporter/kubernetes/node-exporter-daemonset.yml

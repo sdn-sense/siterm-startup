@@ -73,7 +73,7 @@ RUN chown mysql:mysql /var/log/mariadb/ && \
     chmod -R g+ws /var/log/siterm-site-fe/*
 
 # Install all required packages
-RUN yum -y install git autoconf sudo mod_auth_openidc gettext libcurl-devel libffi-devel openssl-devel automake curl gcc libuuid-devel lm_sensors diffutils make nc pkgconfig zlib-devel python3.13 python3.13-devel python3.13-pip httpd httpd-devel mod_ssl cronie mariadb-server MariaDB-devel procps-ng redhat-rpm-config net-snmp-devel sshpass fetch-crl --allowerasing && yum clean all
+RUN yum -y install git autoconf mod_auth_openidc gettext libcurl-devel libffi-devel openssl-devel automake curl gcc libuuid-devel lm_sensors diffutils make nc pkgconfig zlib-devel python3.13 python3.13-devel python3.13-pip httpd httpd-devel mod_ssl cronie mariadb-server MariaDB-devel procps-ng redhat-rpm-config net-snmp-devel sshpass fetch-crl --allowerasing && yum clean all
 
 # Node.js runtime for the Archify topology renderer (Archify needs Node >= 18)
 RUN yum -y module enable nodejs:22 && yum -y install nodejs && yum clean all

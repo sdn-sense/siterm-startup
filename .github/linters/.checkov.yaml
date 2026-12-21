@@ -1,0 +1,13 @@
+---
+# Don't report passed checks in output
+quiet: true
+# Same exclusions as trivy.yaml: the VPP/FRR router builds are experiments, not SiteRM
+# images, and node-exporter needs the host network, PID and IPC namespaces.
+skip-path:
+  - helpers/base_images/router
+  - node-exporter/kubernetes/node-exporter-daemonset.yml
+skip-check:
+  # Images run as root on purpose; see DS-0002 in helpers/trivy-ignore.yaml.
+  - CKV_DOCKER_3
+  # Base images are never run on their own; the images built from them set HEALTHCHECK.
+  - CKV_DOCKER_2

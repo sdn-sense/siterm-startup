@@ -1,0 +1,5 @@
+[codespell]
+check-hidden =
+skip = package-lock.json,*/package-lock.json,*/go.mod,*/go.sum,*.log,.git
+# aNULL is an OpenSSL cipher string keyword (sitefe-httpd.conf-template).
+ignore-words-list = anull
