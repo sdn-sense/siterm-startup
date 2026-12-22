@@ -15,6 +15,9 @@ misconfigurations:
       from them set HEALTHCHECK.
 # pip vendors only pkg_resources from setuptools 70.3.0 and lists it in pip/_vendor/bom.cdx.json,
 # which Trivy reads. pip 26.3.1 and pip main still pin it. The installed setuptools is 84.2.1.
+# Base images now remove pip's pkg_resources and this SBOM entry at build time
+# (base_images/*/build_files/usr/local/sbin/pip-drop-pkg-resources.py); these entries cover
+# images built before that, such as 1.6.7. Upstream: https://github.com/pypa/pip/issues/14318
 # Scoped to the 70.3.0 purl so a real install of that version, or a newer pin, is still reported.
 vulnerabilities:
   - id: CVE-2025-47273

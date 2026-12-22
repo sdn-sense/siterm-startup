@@ -49,6 +49,11 @@ RUN ln -sf /usr/bin/python3.13 /usr/local/bin/python3 && \
 RUN pip3 install --no-cache-dir --upgrade setuptools pip && \
     pip3 install --no-cache-dir supervisor superlance
 
+# pip vendors pkg_resources from setuptools 70.3.0, which scanners flag, and only uses it
+# for a deprecated backend. Remove it and its SBOM entry; see the script for details.
+COPY build_files/usr/local/sbin/pip-drop-pkg-resources.py /usr/local/sbin/pip-drop-pkg-resources.py
+RUN python3.13 /usr/local/sbin/pip-drop-pkg-resources.py
+
 COPY build_files/etc/supervisord.conf /etc/
 
 # Copy cron startup script
