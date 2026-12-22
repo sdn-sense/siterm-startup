@@ -22,3 +22,12 @@ MARIA_DB_DATABASE=sitefe
 # Previous key pair, kept valid during a key rotation (both must be set together):
 #OIDC_PREV_PUBLIC_KEY=<REPLACEME>
 #OIDC_PREV_PRIVATE_KEY=<REPLACEME>
+# Slack reports (SlackReporter). Each committed delta is reported once provisioning ends:
+# success, failure, release or timeout. The webhook URL is a credential, keep it in this file only.
+#SLACK_WEBHOOK_URL=https://hooks.slack.com/services/<REPLACEME>
+# Site status summary on a schedule: 5-field cron in UTC, quoted (this file is also read by bash).
+#SLACK_SUMMARY_SCHEDULE="0 8 * * 1-5"
+# Summary webhook, if it should go to another channel (default: SLACK_WEBHOOK_URL).
+#SLACK_SUMMARY_WEBHOOK_URL=https://hooks.slack.com/services/<REPLACEME>
+# Overall summary states that are sent (default: all). WARNING,FAILED sends only when something is wrong.
+#SLACK_SUMMARY_SEND=OK,WARNING,FAILED
