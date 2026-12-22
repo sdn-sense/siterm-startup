@@ -160,7 +160,7 @@ declare -a ARRAY=("becac06c584d32f066fc3e13795aed0b8c75e93171ff357da77053976a890
                   "fae5fe7ea1fb2366d90cdd851fe1692260f4a74bca16afea13e9999feaa34874  ../conf/etc/ansible-conf.yaml"
                   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ../conf/etc/secret-mount/tls.crt"
                   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ../conf/etc/secret-mount/tls.key"
-                  "bfaaddc288a2d2e8299660439b16ca3b1abdb924b417206c24ebab6ad7186a71  ../conf/environment")
+                  "137e6afd22d19da060ac46a5274628766858248d18abd3cc2b1f2b4c48a198c9  ../conf/environment")
 
 length=${#ARRAY[@]}
 
