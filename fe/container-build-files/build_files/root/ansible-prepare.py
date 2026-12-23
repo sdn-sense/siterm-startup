@@ -39,12 +39,6 @@ def _osTemplateMappings():
             "ping": "aristaeos_ping.j2",
             "traceroute": "aristaeos_traceroute.j2",
         },
-        "sense.freertr.freertr": {
-            "main": "freertr.j2",
-            "before": "freertr_before.j2",
-            "ping": "freertr_ping.j2",
-            "traceroute": "freertr_traceroute.j2",
-        },
         "sense.sonic.sonic": {
             "main": "sonic.j2",
             "before": "sonic_before.j2",

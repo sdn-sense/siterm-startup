@@ -28,7 +28,6 @@ RUN cp packaging/siterm-site-fe/sitefe.py /var/www/wsgi-scripts/ && \
 RUN ansible-galaxy collection install git+https://github.com/sdn-sense/sense-aristaeos-collection,"$GITBRANS" && \
     ansible-galaxy collection install git+https://github.com/sdn-sense/sense-dellos10-collection,"$GITBRANS" && \
     ansible-galaxy collection install git+https://github.com/sdn-sense/sense-dellos9-collection,"$GITBRANS" && \
-    ansible-galaxy collection install git+https://github.com/sdn-sense/sense-freertr-collection,"$GITBRANS" && \
     ansible-galaxy collection install git+https://github.com/sdn-sense/sense-sonic-collection,"$GITBRANS" && \
     ansible-galaxy collection install git+https://github.com/sdn-sense/sense-cisconx9-collection,"$GITBRANS" && \
     ansible-galaxy collection install git+https://github.com/sdn-sense/sense-frr-collection,"$GITBRANS" && \
