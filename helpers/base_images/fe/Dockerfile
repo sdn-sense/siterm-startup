@@ -11,7 +11,7 @@ RUN go get -u ./... && go mod tidy && \
     CGO_ENABLED=0 go build -trimpath -o /out/apache_exporter \
       -ldflags "-s -w -X github.com/prometheus/common/version.Version=${APACHE_EXPORTER_VERSION} -X github.com/prometheus/common/version.Revision=${APACHE_EXPORTER_REF}" .
 
-FROM almalinux:9
+FROM almalinux:10
 RUN yum -y install wget epel-release && yum -y upgrade && yum clean all
 
 # Maria DB Configuration
@@ -77,8 +77,9 @@ RUN chown mysql:mysql /var/log/mariadb/ && \
 # Install all required packages
 RUN yum -y install git autoconf mod_auth_openidc gettext libcurl-devel libffi-devel openssl-devel automake curl gcc libuuid-devel lm_sensors diffutils make nc pkgconfig zlib-devel python3.13 python3.13-devel python3.13-pip httpd httpd-devel mod_ssl cronie mariadb-server MariaDB-devel procps-ng redhat-rpm-config net-snmp-devel sshpass fetch-crl --allowerasing && yum clean all
 
-# Node.js runtime for the Archify topology renderer (Archify needs Node >= 18)
-RUN yum -y module enable nodejs:22 && yum -y install nodejs && yum clean all
+# Node.js runtime for the Archify topology renderer (Archify needs Node >= 18).
+# EL10 has no module streams; its default nodejs package is Node 22.
+RUN yum -y install nodejs && yum clean all
 
 # Remove ssl.conf file (siterm write's own httpd conf file)
 RUN rm -f /etc/httpd/conf.d/ssl.conf
@@ -104,7 +105,7 @@ COPY build_files/usr/local/sbin/cron.sh /usr/local/sbin/cron.sh
 RUN chmod +x /usr/local/sbin/cron.sh
 
 # Install CA Certs
-RUN rpm -i https://repo.opensciencegrid.org/osg/25-main/el9/release/x86_64/Packages/o/osg-ca-certs-1.149-1.osg25.el9.noarch.rpm
+RUN rpm -i https://repo.opensciencegrid.org/osg/25-main/el10/release/x86_64/Packages/o/osg-ca-certs-1.149-1.osg25.el10.noarch.rpm
 # Install InCommon Server CA 2
 COPY build_files/etc/grid-security/certificates/InCommonRSAServerCA2.pem /etc/grid-security/certificates/InCommonRSAServerCA2.pem
 RUN chmod 644 "/etc/grid-security/certificates/InCommonRSAServerCA2.pem" && \
